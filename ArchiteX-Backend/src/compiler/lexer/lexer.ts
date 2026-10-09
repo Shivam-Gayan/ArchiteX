@@ -237,11 +237,12 @@ export class Lexer {
                 break;
 
             case '=':
-                this.addToken(
-                    this.match("=")
-                        ? TokenType.EQUAL
-                        : TokenType.ASSIGN
-                );
+                // ArchQL §18: '=' is the equality operator. '==' is not valid.
+                if (this.match("=")) {
+                    this.error("'==' is not valid ArchQL. Use '=' for equality comparisons.");
+                } else {
+                    this.addToken(TokenType.EQUAL);
+                }
                 break;
 
             case '!':

@@ -11,20 +11,19 @@ export const OPERATORS: Record<string, TokenType> = {
     "*": TokenType.STAR,
     "..": TokenType.DOT_DOT,
 
-    "==": TokenType.EQUAL,
     "!=": TokenType.NOT_EQUAL,
 
     "<=": TokenType.LESS_EQUAL,
     ">=": TokenType.GREATER_EQUAL,
 
-    "=": TokenType.ASSIGN,
-    "<": TokenType.LESS_THAN,
-    ">": TokenType.GREATER_THAN,
+    // NOTE: '=' is handled directly in the lexer scanToken() — not via OPERATORS table,
+    // because the lexer must detect '==' (which is invalid ArchQL) and emit a diagnostic.
+    "<":  TokenType.LESS_THAN,
+    ">":  TokenType.GREATER_THAN,
 
     ":": TokenType.COLON,
     ",": TokenType.COMMA,
     ".": TokenType.DOT,
-    ";": TokenType.SEMICOLON,
 
     "(": TokenType.LEFT_PAREN,
     ")": TokenType.RIGHT_PAREN,

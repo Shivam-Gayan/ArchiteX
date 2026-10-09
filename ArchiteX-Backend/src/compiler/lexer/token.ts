@@ -39,8 +39,7 @@ export enum TokenType {
     DEGREE = "DEGREE",
 
     // Operators / punctuation
-    ASSIGN = "ASSIGN",             // =
-    EQUAL = "EQUAL",               // ==
+    EQUAL = "EQUAL",               // =  (ArchQL §18: equality operator is =, not ==)
     NOT_EQUAL = "NOT_EQUAL",       // !=
     LESS_THAN = "LESS_THAN",       // <
     GREATER_THAN = "GREATER_THAN", // >
