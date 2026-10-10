@@ -26,15 +26,28 @@ import { Evaluator } from "./Evaluator";
 
 // ---------------------------------------------------------------------------
 // Category inference
-// Maps the source filename to a category for the GET /rules response.
-// Convention: the .arch file basename determines the category.
+//
+// Maps the .arch source filename to a rule category string.
+// The category is surfaced in:
+//   - GET /rules response (ApiContract.md §7 RuleMetadata.category)
+//   - POST /validate ruleFilter.categories filter (ApiContract.md §4)
+//
+// Convention: the filename basename determines the category.
+// Every category in ApiContract.md §4 RuleCategory enum MUST appear here,
+// and a matching .arch file MUST be present in src/index.ts RULE_FILES.
 // ---------------------------------------------------------------------------
 const FILE_CATEGORY_MAP: Record<string, string> = {
   "availability_rules.arch": "availability",
   "performance_rules.arch":  "performance",
   "security_rules.arch":     "security",
+  "scalability_rules.arch":  "scalability",
 };
 
+/**
+ * Infers the rule category from the source filename.
+ * Falls back to "general" for any .arch file not listed in FILE_CATEGORY_MAP.
+ * Unknown categories are silently passed through by GET /rules and POST /validate.
+ */
 function inferCategory(sourceFile: string): string {
   return FILE_CATEGORY_MAP[sourceFile] ?? "general";
 }
@@ -78,6 +91,18 @@ export class ArchQLEngine implements RuleEngine {
   // GET /rules
   // ---------------------------------------------------------------------------
 
+  /**
+   * Returns metadata for all successfully loaded rules.
+   *
+   * Used to serve GET /api/v1/rules (ApiContract.md §7).
+   * The response shape (name, severity, category, file, yieldMessage,
+   * hasSimulation) maps directly from this method's return type.
+   *
+   * hasSimulation is true when the rule's SIMULATE clause has at least
+   * one binding (ArchQL_v3_2.md §9 SIMULATE clause). The frontend uses
+   * this flag to decide whether to render a slider for that rule
+   * (ApiContract.md §10 Frontend Integration Notes).
+   */
   getLoadedRules(): RuleMetadata[] {
     return this.rules.map((rule): RuleMetadata => ({
       name:          rule.name,
