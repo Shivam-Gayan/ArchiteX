@@ -146,11 +146,15 @@ export class ArchQLEngine implements RuleEngine {
         for (const env of bindings) {
           const optMatches = this.matcher.match(optPat, graph, env);
           if (optMatches.length === 0) {
-            // OPTIONAL did not match — keep the env but set optional aliases to null
+            // OPTIONAL did not match — keep the env but set newly introduced optional aliases to null
             const nullEnv = new Map(env);
             for (const el of optPat.elements) {
-              if (el.kind === "NodePattern" && el.alias) nullEnv.set(el.alias, null);
-              if (el.kind === "EdgePattern" && el.alias) nullEnv.set(el.alias, null);
+              if (el.kind === "NodePattern" && el.alias && !env.has(el.alias)) {
+                nullEnv.set(el.alias, null);
+              }
+              if (el.kind === "EdgePattern" && el.alias && !env.has(el.alias)) {
+                nullEnv.set(el.alias, null);
+              }
             }
             extended.push(nullEnv);
           } else {

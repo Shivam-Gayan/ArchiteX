@@ -12,6 +12,8 @@ export default function PropertiesPanel({
   onUpdateEdge,
   onDeleteNode,
   onDeleteEdge,
+  onReverseEdge,
+  onOpenGuide,
 }) {
   const [newKey, setNewKey] = useState('');
   const [newVal, setNewVal] = useState('');
@@ -303,7 +305,7 @@ export default function PropertiesPanel({
 
             {/* Connected Endpoints */}
             <div className="form-field">
-              <label>From Source</label>
+              <label>From Source (Caller / Initiator)</label>
               <input
                 type="text"
                 className="disabled-input"
@@ -313,13 +315,50 @@ export default function PropertiesPanel({
             </div>
 
             <div className="form-field">
-              <label>To Target</label>
+              <label>To Target (Callee / Receiver)</label>
               <input
                 type="text"
                 className="disabled-input"
                 value={targetNode ? `${targetNode.data?.label || targetNode.data?.type} (${targetNode.data?.type})` : edge.target}
                 disabled
               />
+            </div>
+
+            {/* Visual Direction Indicator & Reverse Button */}
+            <div className="edge-direction-card">
+              <div className="edge-direction-flow">
+                <span className="direction-endpoint" title={sourceNode?.data?.label || edge.source}>
+                  {sourceNode?.data?.label || sourceNode?.data?.type || 'Source'}
+                </span>
+                <span className="direction-arrow">➔</span>
+                <span className="direction-endpoint" title={targetNode?.data?.label || edge.target}>
+                  {targetNode?.data?.label || targetNode?.data?.type || 'Target'}
+                </span>
+              </div>
+              {onReverseEdge && (
+                <button
+                  type="button"
+                  className="reverse-edge-btn"
+                  onClick={() => onReverseEdge(edge.id)}
+                  title="Reverse connection direction (swaps source and target)"
+                >
+                  <Icons.ArrowLeftRight size={13} />
+                  <span>Reverse Direction (Flip Arrow)</span>
+                </button>
+              )}
+            </div>
+
+            {/* Edge Direction Tip Box */}
+            <div className="edge-direction-tip">
+              <Icons.Info size={14} className="tip-icon" />
+              <div className="tip-content">
+                <span>In ArchQL, arrow direction matters! E.g. Servers emit traces <strong>TO</strong> Tracing (<code>Server ➔ Tracing</code>).</span>
+                {onOpenGuide && (
+                  <button type="button" className="tip-guide-link" onClick={onOpenGuide}>
+                    View Edge Connection Guide ➔
+                  </button>
+                )}
+              </div>
             </div>
 
             <hr className="divider" />
