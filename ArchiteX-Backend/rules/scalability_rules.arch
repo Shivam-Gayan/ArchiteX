@@ -1,0 +1,133 @@
+# ArchiteX Scalability Rules
+# Derived from ArchQL_v3_2.md §24 — Fully Detectable Anti-Patterns
+# These rules detect scalability and capacity anti-patterns in the
+# architecture graph.
+#
+# Category: scalability
+# Loaded by: src/index.ts (RULE_FILES array)
+# Registered in: src/engine/ArchQLEngine.ts (FILE_CATEGORY_MAP)
+#
+# ArchQL Spec References:
+#   §9  — SIMULATE clause (overrideable thresholds from frontend sliders)
+#   §10 — DEGREE() function (counts outbound edges)
+#   §11 — EXISTS() and NOT EXISTS() expressions
+#   §12 — OPTIONAL clause (non-failing match)
+#   §15 — COUNT() BY aggregation (per-anchor grouping)
+#   §20 — ONCE modifier (emit one violation per rule, not one per match)
+
+# -------------------------------------------------------------------
+# Rule S-1: No Cache Before Database
+#
+# ArchQL_v3_2.md §24 Anti-pattern #3.
+# A server that reads directly from a database without a cache in
+# between is a performance AND scalability bottleneck — every read
+# hits the DB.
+#
+# Uses: MATCH, OPTIONAL, NOT EXISTS()
+# -------------------------------------------------------------------
+RULE "No Cache Before Database (Scalability)"
+SEVERITY WARNING
+
+MATCH (srv:Server) -> (db:Database)
+
+OPTIONAL (srv) -> (cache:Cache) -> (db)
+
+WHERE NOT EXISTS(cache)
+
+YIELD "Server reads database with no cache layer — cache miss storms will degrade throughput under load" WITH srv, db
+
+# -------------------------------------------------------------------
+# Rule S-2: Single Worker Consuming Queue
+#
+# ArchQL_v3_2.md §15 — COUNT() BY grouping.
+# A queue with a single consumer is a scalability bottleneck: work
+# cannot be parallelised and the queue will grow unbounded under load.
+# BY q evaluates each queue independently.
+# -------------------------------------------------------------------
+RULE "Single Worker Consuming Queue"
+SEVERITY WARNING
+
+MATCH (q:Queue) -> (w:Worker)
+
+WHERE COUNT(w) BY q < 2
+
+YIELD "Queue has fewer than 2 consumers — cannot scale horizontally to handle backpressure" WITH q, w
+
+# -------------------------------------------------------------------
+# Rule S-3: Message Broker with Excessive Fan-Out
+#
+# ArchQL_v3_2.md §10 — DEGREE() counts raw outbound edges.
+# A broker that fans out to too many consumers creates coordination
+# overhead and throughput bottlenecks at the broker itself.
+#
+# Uses SIMULATE so the frontend slider can override the threshold.
+# ArchQL_v3_2.md §9 — SIMULATE clause.
+# ApiContract.md §4 — simulation overrides sent in POST /validate body.
+# -------------------------------------------------------------------
+RULE "Excessive Message Broker Fan-Out"
+SEVERITY WARNING
+
+MATCH (broker:MessageBroker)
+
+SIMULATE maxFanOut = 15
+
+WHERE DEGREE(broker) > maxFanOut
+
+YIELD "Message broker fans out to too many consumers — throughput and coordination overhead risk" WITH broker
+
+# -------------------------------------------------------------------
+# Rule S-4: No Load Balancer Before Server
+#
+# ArchQL_v3_2.md §12 — OPTIONAL clause.
+# A server reachable directly from a client without a load balancer
+# cannot distribute traffic and cannot scale horizontally.
+# ONCE is intentionally NOT used — each unbalanced server is flagged.
+# -------------------------------------------------------------------
+RULE "Server Has No Load Balancer"
+SEVERITY WARNING
+
+MATCH (srv:Server)
+
+OPTIONAL (lb:LoadBalancer) -> (srv)
+
+WHERE NOT EXISTS(lb)
+
+YIELD "Server has no load balancer — traffic cannot be distributed for horizontal scaling" WITH srv
+
+# -------------------------------------------------------------------
+# Rule S-5: Single Database (No Replication)
+#
+# ArchQL_v3_2.md §9  — SIMULATE clause.
+# ArchQL_v3_2.md §20 — ONCE modifier.
+# If the total number of databases is below the minimum recommended
+# count, the architecture cannot tolerate node failure or read scale-
+# out via replicas. ONCE ensures this is a single architectural flag.
+# -------------------------------------------------------------------
+RULE "Single Region Deployment"
+SEVERITY WARNING
+
+MATCH (db:Database)
+
+SIMULATE minDatabases = 2
+
+WHERE COUNT(db) < minDatabases
+
+YIELD "Fewer than the recommended number of databases detected — no read replicas or multi-region redundancy" ONCE
+
+# -------------------------------------------------------------------
+# Rule S-6: Server CPU Exceeds Scalability Threshold
+#
+# ArchQL_v3_2.md §9 — SIMULATE clause lets the frontend slider pass
+# the actual observed CPU percentage via the `simulation` field in
+# POST /validate. ApiContract.md §4 — simulation values must be numbers.
+# -------------------------------------------------------------------
+RULE "Server CPU Threshold Exceeded"
+SEVERITY WARNING
+
+MATCH (srv:Server)
+
+SIMULATE maxCPU = 80
+
+WHERE srv.cpu > maxCPU
+
+YIELD "Server CPU utilisation exceeds the scalability threshold — scale out or optimise before saturation" WITH srv
