@@ -5,7 +5,6 @@ ArchiteX is an intelligent architecture analysis tool that transforms system dia
 ## Features
 
 - **Architecture-as-Code:** Define and manage your architecture using a declarative configuration language.
-- **AI-Powered Analysis:** Utilize natural language processing and machine learning to interpret diagrams and validate designs.
 - **Domain-Specific Rules:** Enforce industry best practices for security, scalability, reliability, and performance.
 - **Interactive Visualization:** Convert complex architecture diagrams into intuitive, interactive visualizations.
 - **Performance Benchmarking:** Simulate traffic patterns and measure system performance under load.
